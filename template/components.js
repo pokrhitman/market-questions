@@ -1,0 +1,150 @@
+// Reusable drawing pieces of the signature style.
+import { W, H, colors, font, layout, SERIES_NAME } from './style.js';
+
+export function background(ctx) {
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Splits text into lines that fit maxWidth (canvas has no auto-wrap).
+export function wrapLines(ctx, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function textBlock(ctx, text, { x, y, size, weight = 400, color, lineHeight = 1.2, maxWidth, align = 'left' }) {
+  ctx.font = font(size, weight);
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
+  const lines = wrapLines(ctx, text, maxWidth);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * size * lineHeight));
+  return lines.length * size * lineHeight;   // height used
+}
+
+// Part 1: the question. Also the thumbnail, so it must read at a glance.
+export function questionCard(ctx, text, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.font = font(30, 500);
+  ctx.fillStyle = colors.muted;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(SERIES_NAME.toUpperCase(), layout.margin, 160);
+  textBlock(ctx, text, {
+    x: layout.margin, y: 420, size: 92, weight: 700,
+    color: colors.fg, lineHeight: 1.12, maxWidth: W - 2 * layout.margin,
+  });
+  ctx.globalAlpha = 1;
+}
+
+// Part 2: the guess prompt.
+export function guessPrompt(ctx, text, alpha) {
+  ctx.globalAlpha = alpha;
+  textBlock(ctx, text, {
+    x: W / 2, y: H / 2 - 60, size: 64, weight: 600,
+    color: colors.fg, maxWidth: W - 2 * layout.margin, align: 'center',
+  });
+  ctx.globalAlpha = 1;
+}
+
+// Caption line, always in the same place.
+export function caption(ctx, text, alpha, color = colors.fg) {
+  if (!text || alpha <= 0) return;
+  ctx.globalAlpha = alpha;
+  textBlock(ctx, text, {
+    x: layout.margin, y: layout.captionY, size: 40, weight: 500,
+    color, maxWidth: W - 2 * layout.margin,
+  });
+  ctx.globalAlpha = 1;
+}
+
+// Big number in the accent colour (part 4).
+export function bigNumber(ctx, text, { x, y, alpha = 1, size = 140, align = 'left' }) {
+  ctx.globalAlpha = alpha;
+  ctx.font = font(size, 700);
+  ctx.fillStyle = colors.accent;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, x, y);
+  ctx.globalAlpha = 1;
+}
+
+// Maps data values to pixels for the shared chart area.
+export function makeScale({ xMin, xMax, yMin, yMax, log = false, area = layout.chart }) {
+  const fy = log ? Math.log : (v) => v;
+  return {
+    x: (v) => area.x + ((v - xMin) / (xMax - xMin)) * area.w,
+    y: (v) => area.y + area.h - ((fy(v) - fy(yMin)) / (fy(yMax) - fy(yMin))) * area.h,
+    area,
+  };
+}
+
+// Draws a line up to fraction `p` (0..1) of its points: the "chart draws itself" effect.
+export function line(ctx, values, scale, { p = 1, color = colors.muted, width = 4 } = {}) {
+  const n = values.length;
+  const last = Math.max(1, Math.floor(p * (n - 1)));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= last; i++) {
+    const X = scale.x(i), Y = scale.y(values[i]);
+    i === 0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+  }
+  ctx.stroke();
+  return { x: scale.x(last), y: scale.y(values[last]) };  // pen position
+}
+
+// Minimal axis: baseline plus a few muted labels.
+export function axis(ctx, scale, { xLabels = [], yLabels = [], alpha = 1 } = {}) {
+  const { area } = scale;
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = colors.faint;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(area.x, area.y + area.h);
+  ctx.lineTo(area.x + area.w, area.y + area.h);
+  ctx.stroke();
+  ctx.font = font(26, 400);
+  ctx.fillStyle = colors.muted;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+  xLabels.forEach(({ at, text }) => ctx.fillText(text, scale.x(at), area.y + area.h + 14));
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  yLabels.forEach(({ at, text }) => ctx.fillText(text, area.x - 14, scale.y(at)));
+  ctx.globalAlpha = 1;
+}
+
+// Part 6: identical end card in every episode.
+export function endCard(ctx, { episode, source, question }, alpha) {
+  ctx.globalAlpha = alpha;
+  const m = layout.margin;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = font(30, 500);
+  ctx.fillStyle = colors.muted;
+  ctx.fillText(`${SERIES_NAME.toUpperCase()} · EP ${String(episode).padStart(2, '0')}`, m, 160);
+  textBlock(ctx, question, {
+    x: m, y: 440, size: 72, weight: 700, color: colors.fg,
+    lineHeight: 1.15, maxWidth: W - 2 * m,
+  });
+  ctx.fillStyle = colors.accent;
+  ctx.fillRect(m, 1080, 80, 6);
+  textBlock(ctx, source, {
+    x: m, y: 1110, size: 26, color: colors.muted, lineHeight: 1.35, maxWidth: W - 2 * m,
+  });
+  ctx.globalAlpha = 1;
+}
