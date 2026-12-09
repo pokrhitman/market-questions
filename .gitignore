@@ -167,3 +167,5 @@ data/processed/*
 # Rendered frames and videos live outside Git
 out/
 *.mp4
+
+SESSION_NOTES.md
