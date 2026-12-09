@@ -1,11 +1,21 @@
-# Market Questions
+# Market Questions by Ernesto
 
-Short animated answers to one financial market question at a time, posted on LinkedIn.
-Each episode uses real data, shows its source and method, and is rendered from plain
+Short animated answers to one financial market question at a time, posted on 
+on my LinkedIn profile:
+
+https://www.linkedin.com/in/ernesto-burzi%C4%87-a19b36276/
+
+Each episode uses real data, shows its source and method and is rendered from plain
 JavaScript: Node for the analysis, an HTML canvas for the animation, Playwright and
 ffmpeg for the export.
 
-> Series name and look are still being decided. Nothing here is investment advice.
+
+## Disclaimer
+
+This is a personal project. All views are my own. No affiliation or endorsement
+by any organization. Nothing discussed in the episodes constitutes investment advice.
+The content is provided for information and educational purposes.
+
 
 ## How it works
 
@@ -38,8 +48,8 @@ npm run render                     # frames -> out/ep01/ep01.mp4
 
 Without processed data, the player shows deterministic demo data so the pipeline can be tested.
 
-**Font:** put the series typeface as `template/fonts/SeriesFont.woff2` (check its licence
-allows redistribution before committing it). Otherwise a system font is used.
+**Font:** "Renders with Segoe UI on Windows; other systems use a fallback font.
+
 
 ## Data
 
@@ -48,13 +58,17 @@ are copyrighted by their providers. Run `npm run fetch-data` to download them yo
 and respect each source's terms. Every episode names its exact series, its type
 (price vs. total return) and the source on the end card.
 
+
 ## Licence
 
 - **Code** (template, scripts, analysis, player): [MIT](LICENSE).
-- **Content**: post texts, rendered videos, episode scripts and captions, the series name
-  and visual identity are © E, all rights reserved. They are not covered by the MIT licence.
+- **Content**: post texts, rendered videos, episode scripts and captions, the series name and visual 
+identity are copyright of the author, all rights reserved. They are not covered by the MIT licence.
+
 
 ## Contributions
 
-This is a personal series, so I'm not accepting pull requests or issues.
+This is a personal series, so I'm not accepting pull requests or issues at the moment.
 You're welcome to fork the code and build your own.
+
+

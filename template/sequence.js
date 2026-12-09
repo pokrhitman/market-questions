@@ -12,7 +12,7 @@ export function makeDrawFrame(ep, data) {
 
     // 1. Question card
     const qAlpha = 1 - progress(t, T.question[1] - FADE, T.question[1]);
-    if (qAlpha > 0) C.questionCard(ctx, ep.question, qAlpha);
+    if (qAlpha > 0) C.questionCard(ctx, ep.question, qAlpha, ep.number);
 
     // 2. Guess prompt
     const gAlpha = fadeWindow(t, T.guess[0], T.guess[1], FADE);

@@ -1,5 +1,5 @@
 // Reusable drawing pieces of the signature style.
-import { W, H, colors, font, layout, SERIES_NAME } from './style.js';
+import { W, H, colors, font, layout, SERIES_NAME, SIGNATURE } from './style.js';
 
 export function background(ctx) {
   ctx.fillStyle = colors.bg;
@@ -7,11 +7,12 @@ export function background(ctx) {
 }
 
 // Splits text into lines that fit maxWidth (canvas has no auto-wrap).
+// '\n' forces a line break; each paragraph is still auto-wrapped.
 export function wrapLines(ctx, text, maxWidth) {
-  const words = text.split(' ');
   const lines = [];
-  let line = '';
-  for (const word of words) {
+  for (const paragraph of text.split('\n')){
+    let line = '';
+    for (const word of paragraph.split(' ')) {
     const test = line ? `${line} ${word}` : word;
     if (ctx.measureText(test).width > maxWidth && line) {
       lines.push(line);
@@ -20,7 +21,8 @@ export function wrapLines(ctx, text, maxWidth) {
       line = test;
     }
   }
-  if (line) lines.push(line);
+  lines.push(line);
+  }
   return lines;
 }
 
@@ -34,14 +36,24 @@ function textBlock(ctx, text, { x, y, size, weight = 400, color, lineHeight = 1.
   return lines.length * size * lineHeight;   // height used
 }
 
-// Part 1: the question. Also the thumbnail, so it must read at a glance.
-export function questionCard(ctx, text, alpha) {
-  ctx.globalAlpha = alpha;
-  ctx.font = font(30, 500);
-  ctx.fillStyle = colors.muted;
+// Series header, identical on the question card and the end card:
+//   MARKET QUESTIONS          (accent, bold)
+//   by Ernesto · Episode 1    (muted)
+export function seriesHeader(ctx, episode) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(SERIES_NAME.toUpperCase(), layout.margin, 160);
+  ctx.font = font(46, 700);
+  ctx.fillStyle = colors.accent;
+  ctx.fillText(SERIES_NAME.toUpperCase(), layout.margin, 140);
+  ctx.font = font(34, 500);
+  ctx.fillStyle = colors.muted;
+  ctx.fillText(`${SIGNATURE} \u00B7 Episode ${episode}`, layout.margin, 200);
+}
+
+// Part 1: the question. Also the thumbnail, so it must read at a glance.
+export function questionCard(ctx, text, alpha, episode) {
+  ctx.globalAlpha = alpha;
+  seriesHeader(ctx, episode);
   textBlock(ctx, text, {
     x: layout.margin, y: 420, size: 92, weight: 700,
     color: colors.fg, lineHeight: 1.12, maxWidth: W - 2 * layout.margin,
@@ -111,14 +123,14 @@ export function line(ctx, values, scale, { p = 1, color = colors.muted, width = 
 export function axis(ctx, scale, { xLabels = [], yLabels = [], alpha = 1 } = {}) {
   const { area } = scale;
   ctx.globalAlpha = alpha;
-  ctx.strokeStyle = colors.faint;
+  ctx.strokeStyle = colors.muted;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(area.x, area.y + area.h);
   ctx.lineTo(area.x + area.w, area.y + area.h);
   ctx.stroke();
-  ctx.font = font(26, 400);
-  ctx.fillStyle = colors.muted;
+  ctx.font = font(32, 500);
+  ctx.fillStyle = colors.fg;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'center';
   xLabels.forEach(({ at, text }) => ctx.fillText(text, scale.x(at), area.y + area.h + 14));
@@ -129,22 +141,36 @@ export function axis(ctx, scale, { xLabels = [], yLabels = [], alpha = 1 } = {})
 }
 
 // Part 6: identical end card in every episode.
-export function endCard(ctx, { episode, source, question }, alpha) {
+export function endCard(ctx, { episode, source, question, cta }, alpha) {
   ctx.globalAlpha = alpha;
   const m = layout.margin;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.font = font(30, 500);
-  ctx.fillStyle = colors.muted;
-  ctx.fillText(`${SERIES_NAME.toUpperCase()} · EP ${String(episode).padStart(2, '0')}`, m, 160);
-  textBlock(ctx, question, {
-    x: m, y: 440, size: 72, weight: 700, color: colors.fg,
+  seriesHeader(ctx, episode);
+  const used = textBlock(ctx, question, {
+    x: m, y: 400, size: 72, weight: 700, color: colors.fg,
     lineHeight: 1.15, maxWidth: W - 2 * m,
   });
+  // Call to action: its own line, with breathing room below the question.
+  if (cta) {
+    textBlock(ctx, cta, {
+      x: m, y: 400 + used + 60, size: 52, weight: 500, color: colors.muted,
+      lineHeight: 1.2, maxWidth: W - 2 * m,
+    });
+  }
+
+  // Source block, anchored to the bottom: count the wrapped lines first,
+  // then place the block so its last line ends one margin above the bottom.
+  // Longer citations grow upward instead of running off the frame.
+  const srcSize = 30, srcLH = 1.35;
+  ctx.font = font(srcSize, 400);    //set before measuring
+  const srcLines = wrapLines(ctx, source, W - 2 * m).length;
+  const srcTop = H - m - srcLines * srcSize * srcLH;
+
+
   ctx.fillStyle = colors.accent;
-  ctx.fillRect(m, 1080, 80, 6);
+  ctx.fillRect(m, srcTop - 30, 80, 6);  //accent rule sits just above the block
   textBlock(ctx, source, {
-    x: m, y: 1110, size: 26, color: colors.muted, lineHeight: 1.35, maxWidth: W - 2 * m,
+    x: m, y: srcTop, size: srcSize, color: colors.soft ?? colors.muted, 
+    lineHeight: srcLH, maxWidth: W - 2 * m,
   });
   ctx.globalAlpha = 1;
 }
